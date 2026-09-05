@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block title %}Transactions - PayRecover AI{% endblock %}
+
+{% block content %}
+<div class="dashboard-card p-4">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+        <div>
+            <h5 class="fw-bold mb-1 text-dark">Payment Transactions Directory</h5>
+            <p class="text-muted small mb-0">Browse and filter all system payment transaction records.</p>
+        </div>
+
+        <form method="GET" class="d-flex flex-wrap align-items-center gap-2">
+            <div class="input-group input-group-sm" style="min-width: 200px;">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="search" class="form-control border-start-0 ps-0" placeholder="Search..." value="{{ search_query }}">
+            </div>
+
+            <select name="status" class="form-select form-select-sm" style="min-width: 130px;" onchange="this.form.submit()">
+                <option value="ALL" {% if status_filter == 'ALL' or not status_filter %}selected{% endif %}>All Statuses</option>
+                {% for code, label in payment_status_choices %}
+                    <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="method" class="form-select form-select-sm" style="min-width: 130px;" onchange="this.form.submit()">
+                <option value="ALL" {% if payment_method_filter == 'ALL' or not payment_method_filter %}selected{% endif %}>All Methods</option>
+                {% for code, label in payment_method_choices %}
+                    <option value="{{ code }}" {% if payment_method_filter == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-custom align-middle">
+            <thead>
+                <tr>
+                    <th>Transaction ID</th>
+                    <th>Customer ID</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th>Failure Reason</th>
+                    <th>Date & Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in transactions %}
+                <tr>
+                    <td class="fw-bold"><code>{{ item.transaction_id }}</code></td>
+                    <td>{{ item.customer_id }}</td>
+                    <td class="fw-bold">₹{{ item.amount|floatformat:2 }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ item.payment_method }}</span></td>
+                    <td>
+                        {% if item.payment_status == 'SUCCESS' %}
+                            <span class="badge badge-status-success rounded-pill px-2.5 py-1">Success</span>
+                        {% elif item.payment_status == 'FAILED' %}
+                            <span class="badge badge-status-failed rounded-pill px-2.5 py-1">Failed</span>
+                        {% else %}
+                            <span class="badge badge-status-pending rounded-pill px-2.5 py-1">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ item.failure_reason|default:"&mdash;" }}</td>
+                    <td class="small text-muted">{{ item.transaction_date|date:"Y-m-d H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">No transactions found matching criteria.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex align-items-center justify-content-between pt-3 border-top mt-3">
+        <small class="text-muted">Showing Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>
+        <ul class="pagination pagination-sm mb-0">
+            {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+            {% endif %}
+            {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+            {% endif %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

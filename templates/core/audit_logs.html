@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Recovery Audit Trail - PayRecover AI{% endblock %}
+
+{% block content %}
+<div class="dashboard-card p-4">
+    <div class="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3 mb-4">
+        <div>
+            <h5 class="fw-bold mb-1 text-dark">
+                <i class="bi bi-journal-text text-primary me-2"></i> AI Recovery Audit Trail
+            </h5>
+            <p class="text-muted small mb-0">Immutable, end-to-end traceable log of AI payment failure diagnoses, business safety rules, and recovery executions.</p>
+        </div>
+
+        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-2 rounded-pill d-inline-flex align-items-center gap-1">
+            <i class="bi bi-shield-check me-1"></i> Audit Engine Active & Logged
+        </span>
+    </div>
+
+    <!-- Multi-Filter Search Bar -->
+    <form method="GET" class="row g-2 mb-4 p-3 bg-light rounded-3 border">
+        <!-- Full-Text Search -->
+        <div class="col-xl-3 col-md-6">
+            <label class="form-label small fw-semibold text-muted mb-1">Search Audit Logs</label>
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="search" value="{{ search_query }}" class="form-control border-start-0" placeholder="Search reference, action, or reason...">
+            </div>
+        </div>
+
+        <!-- Event Type Filter -->
+        <div class="col-xl-3 col-md-6">
+            <label class="form-label small fw-semibold text-muted mb-1">Event Stage Filter</label>
+            <select name="event_type" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="ALL" {% if event_filter == 'ALL' or not event_filter %}selected{% endif %}>All Event Types</option>
+                {% for code, label in event_type_choices %}
+                    <option value="{{ code }}" {% if event_filter == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Transaction Filter -->
+        <div class="col-xl-3 col-md-6">
+            <label class="form-label small fw-semibold text-muted mb-1">Transaction ID Filter</label>
+            <select name="transaction_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="ALL" {% if transaction_filter == 'ALL' or not transaction_filter %}selected{% endif %}>All Transactions</option>
+                {% for txn_id in distinct_transactions %}
+                    <option value="{{ txn_id }}" {% if transaction_filter == txn_id %}selected{% endif %}>{{ txn_id }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="col-xl-2 col-md-4">
+            <label class="form-label small fw-semibold text-muted mb-1">Outcome Status</label>
+            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="ALL" {% if status_filter == 'ALL' or not status_filter %}selected{% endif %}>All Statuses</option>
+                {% for code, label in status_choices %}
+                    <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="col-xl-1 col-md-2 d-flex align-items-end">
+            <button type="submit" class="btn btn-sm btn-primary w-100 rounded-pill fw-semibold">
+                <i class="bi bi-funnel me-1"></i> Filter
+            </button>
+        </div>
+    </form>
+
+    <!-- Audit Logs Table -->
+    <div class="table-responsive">
+        <table class="table table-custom align-middle">
+            <thead>
+                <tr>
+                    <th style="width: 160px;">Timestamp</th>
+                    <th style="width: 160px;">Event Type</th>
+                    <th style="width: 140px;">Transaction</th>
+                    <th style="width: 160px;">Action / Strategy</th>
+                    <th style="width: 110px;">Confidence</th>
+                    <th>Decision Reasoning & Rationale</th>
+                    <th style="width: 100px;" class="text-end">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <!-- Timestamp -->
+                    <td class="small text-muted font-monospace">{{ log.timestamp|date:"Y-m-d H:i:s" }}</td>
+
+                    <!-- Event Type Badge -->
+                    <td>
+                        {% if log.event_type == 'PAYMENT_DETECTED' or log.event_type == 'DETECT' %}
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 px-2.5 py-1">
+                                <i class="bi bi-eye me-1"></i> PAYMENT_DETECTED
+                            </span>
+                        {% elif log.event_type == 'AI_ANALYZED' or log.event_type == 'ANALYZE' %}
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2.5 py-1">
+                                <i class="bi bi-robot me-1"></i> AI_ANALYZED
+                            </span>
+                        {% elif log.event_type == 'RECOVERY_DECIDED' or log.event_type == 'DECIDE' %}
+                            <span class="badge bg-warning bg-opacity-10 text-dark border border-warning border-opacity-25 px-2.5 py-1">
+                                <i class="bi bi-shield-check me-1"></i> RECOVERY_DECIDED
+                            </span>
+                        {% elif log.event_type == 'RECOVERY_EXECUTED' or log.event_type == 'ACT' %}
+                            <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 px-2.5 py-1">
+                                <i class="bi bi-play-circle me-1"></i> RECOVERY_EXECUTED
+                            </span>
+                        {% elif log.event_type == 'RECOVERY_SUCCESS' %}
+                            <span class="badge bg-success text-white px-2.5 py-1">
+                                <i class="bi bi-check-circle-fill me-1"></i> RECOVERY_SUCCESS
+                            </span>
+                        {% elif log.event_type == 'RECOVERY_FAILED' %}
+                            <span class="badge bg-danger text-white px-2.5 py-1">
+                                <i class="bi bi-x-circle-fill me-1"></i> RECOVERY_FAILED
+                            </span>
+                        {% elif log.event_type == 'ESCALATED' %}
+                            <span class="badge bg-warning text-dark px-2.5 py-1">
+                                <i class="bi bi-arrow-up-right-circle me-1"></i> ESCALATED
+                            </span>
+                        {% else %}
+                            <span class="badge bg-light text-dark border px-2.5 py-1">{{ log.event_type }}</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Target Transaction -->
+                    <td>
+                        {% if log.transaction %}
+                            <a href="{% url 'transaction_detail' log.transaction.pk %}" class="text-decoration-none fw-bold">
+                                <code>{{ log.target_reference }}</code>
+                            </a>
+                        {% else %}
+                            <code>{{ log.target_reference }}</code>
+                        {% endif %}
+                    </td>
+
+                    <!-- Action / Strategy -->
+                    <td>
+                        {% if log.action %}
+                            <span class="fw-bold text-dark small me-1">{{ log.action }}</span>
+                        {% elif log.final_decision %}
+                            <span class="small text-dark me-1">{{ log.final_decision }}</span>
+                        {% elif log.ai_recommendation %}
+                            <span class="small text-primary me-1">Rec: {{ log.ai_recommendation }}</span>
+                        {% else %}
+                            <span class="text-muted small">&mdash;</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Confidence -->
+                    <td>
+                        {% if log.confidence > 0 %}
+                            <span class="fw-bold text-primary small">{% widthratio log.confidence 1 100 %}%</span>
+                        {% else %}
+                            <span class="text-muted small">&mdash;</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Decision Reasoning -->
+                    <td class="small text-dark leading-relaxed">
+                        {{ log.reason|default:log.action_details }}
+                    </td>
+
+                    <!-- Status Outcome -->
+                    <td class="text-end">
+                        {% if log.status == 'SUCCESS' %}
+                            <span class="badge bg-success rounded-pill px-2.5 py-1">Success</span>
+                        {% elif log.status == 'FAILED' %}
+                            <span class="badge bg-danger rounded-pill px-2.5 py-1">Failed</span>
+                        {% elif log.status == 'ESCALATED' %}
+                            <span class="badge bg-warning text-dark rounded-pill px-2.5 py-1">Escalated</span>
+                        {% else %}
+                            <span class="badge bg-info text-white rounded-pill px-2.5 py-1">Info</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">No audit trail records found for the selected filter. Run AI Recovery Agent to generate events!</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex align-items-center justify-content-between pt-3 border-top mt-3">
+        <small class="text-muted">Showing Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>
+        <ul class="pagination pagination-sm mb-0">
+            {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+            {% endif %}
+            {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+            {% endif %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

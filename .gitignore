@@ -1,0 +1,28 @@
+# Python / Django standard gitignore
+
+# Virtual environment
+venv/
+env/
+ENV/
+
+# Byte-compiled / optimized files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Database
+*.sqlite3
+
+# Environment variables
+.env
+.env.*
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Static & Media
+/static_root/
+/media/

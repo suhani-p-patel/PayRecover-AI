@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings - PayRecover AI{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="dashboard-card p-4">
+            <h5 class="fw-bold mb-3 text-dark">
+                <i class="bi bi-sliders text-primary me-2"></i> System Recovery Configurations
+            </h5>
+
+            <form onsubmit="event.preventDefault(); alert('Settings saved successfully!');">
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-muted">Auto-Retry Threshold (Hours)</label>
+                    <input type="number" class="form-control" value="2">
+                    <div class="form-text">Delay before initiating the first smart retry attempt.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-muted">Maximum Retries Per Transaction</label>
+                    <input type="number" class="form-control" value="3">
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold small text-muted">Default Recovery Currency</label>
+                    <input type="text" class="form-control" value="INR (₹)" readonly>
+                </div>
+
+                <button type="submit" class="btn btn-primary rounded-pill px-4">
+                    <i class="bi bi-save me-1"></i> Save Configuration
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

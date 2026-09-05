@@ -1,0 +1,499 @@
+{% extends 'base.html' %}
+
+{% block title %}Revenue Recovery Analytics - PayRecover AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .analytics-kpi-card {
+        background: #ffffff;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        border-radius: 1rem;
+        padding: 1.25rem;
+        transition: all 0.25s ease-in-out;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+    }
+    .analytics-kpi-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+    }
+    .chart-container-card {
+        background: #ffffff;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        border-radius: 1rem;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03);
+    }
+    .date-filter-pill {
+        border-radius: 50rem;
+        font-weight: 500;
+        font-size: 0.85rem;
+        padding: 0.4rem 1.2rem;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header Controls & Date Filtering -->
+<div class="dashboard-card p-4 mb-4">
+    <div class="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3">
+        <div>
+            <h4 class="fw-bold mb-1 text-dark">
+                <i class="bi bi-bar-chart-line-fill text-primary me-2"></i> Revenue Recovery Analytics Dashboard
+            </h4>
+            <p class="text-muted small mb-0">Real-time performance metrics, recovery probability trends, and financial breakdown.</p>
+        </div>
+
+        <!-- Date Range Filter Form -->
+        <form method="GET" class="d-flex align-items-center gap-2 flex-wrap" id="analyticsFilterForm">
+            <input type="hidden" name="date_filter" id="dateFilterInput" value="{{ date_filter }}">
+
+            <!-- Quick Filter Preset Pills -->
+            <div class="btn-group btn-group-sm p-1 bg-light rounded-pill border">
+                <a href="?date_filter=all" class="date-filter-pill {% if date_filter == 'all' or not date_filter %}btn btn-primary text-white shadow-sm{% else %}text-muted{% endif %}">
+                    All Time
+                </a>
+                <a href="?date_filter=today" class="date-filter-pill {% if date_filter == 'today' %}btn btn-primary text-white shadow-sm{% else %}text-muted{% endif %}">
+                    Today
+                </a>
+                <a href="?date_filter=7days" class="date-filter-pill {% if date_filter == '7days' %}btn btn-primary text-white shadow-sm{% else %}text-muted{% endif %}">
+                    Last 7 Days
+                </a>
+                <a href="?date_filter=30days" class="date-filter-pill {% if date_filter == '30days' %}btn btn-primary text-white shadow-sm{% else %}text-muted{% endif %}">
+                    Last 30 Days
+                </a>
+            </div>
+
+            <!-- Custom Date Pickers -->
+            <div class="d-flex align-items-center gap-1 ms-xl-2">
+                <input type="date" name="start_date" value="{{ start_date }}" class="form-control form-control-sm rounded-pill" style="max-width: 140px;" title="Start Date">
+                <span class="text-muted small">to</span>
+                <input type="date" name="end_date" value="{{ end_date }}" class="form-control form-control-sm rounded-pill" style="max-width: 140px;" title="End Date">
+                <button type="submit" onclick="document.getElementById('dateFilterInput').value='custom';" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                    <i class="bi bi-filter me-1"></i> Apply
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 10 KPI CARDS GRID -->
+<div class="row g-3 mb-4">
+    <!-- 1. Total Payment Volume -->
+    <div class="col-xl-2.4 col-lg-4 col-md-6 col-12">
+        <div class="analytics-kpi-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <small class="text-muted fw-semibold">TOTAL VOLUME</small>
+                <div class="icon-box bg-primary bg-opacity-10 text-primary mb-0" style="width: 38px; height: 38px; font-size: 1.1rem;">
+                    <i class="bi bi-wallet2"></i>
+                </div>
+            </div>
+            <h3 class="fw-extrabold text-dark mb-0">₹{{ total_payment_volume|floatformat:2 }}</h3>
+            <small class="text-muted">Processed volume</small>
+        </div>
+    </div>
+
+    <!-- 2. Total Failed Payment Value -->
+    <div class="col-xl-2.4 col-lg-4 col-md-6 col-12">
+        <div class="analytics-kpi-card border-start border-4 border-danger">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <small class="text-muted fw-semibold">FAILED VALUE</small>
+                <div class="icon-box bg-danger bg-opacity-10 text-danger mb-0" style="width: 38px; height: 38px; font-size: 1.1rem;">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+            </div>
+            <h3 class="fw-extrabold text-danger mb-0">₹{{ total_failed_payment_value|floatformat:2 }}</h3>
+            <small class="text-muted">Total failed amount</small>
+        </div>
+    </div>
+
+    <!-- 3. Total Revenue at Risk -->
+    <div class="col-xl-2.4 col-lg-4 col-md-6 col-12">
+        <div class="analytics-kpi-card border-start border-4 border-warning">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <small class="text-muted fw-semibold">REVENUE AT RISK</small>
+                <div class="icon-box bg-warning bg-opacity-10 text-warning mb-0" style="width: 38px; height: 38px; font-size: 1.1rem;">
+                    <i class="bi bi-shield-slash-fill"></i>
+                </div>
+            </div>
+            <h3 class="fw-extrabold text-dark mb-0">₹{{ total_revenue_at_risk|floatformat:2 }}</h3>
+            <small class="text-muted">Unrecovered risk</small>
+        </div>
+    </div>
+
+    <!-- 4. Total Revenue Recovered -->
+    <div class="col-xl-2.4 col-lg-4 col-md-6 col-12">
+        <div class="analytics-kpi-card border-start border-4 border-success">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <small class="text-muted fw-semibold">REVENUE RECOVERED</small>
+                <div class="icon-box bg-success bg-opacity-10 text-success mb-0" style="width: 38px; height: 38px; font-size: 1.1rem;">
+                    <i class="bi bi-shield-check"></i>
+                </div>
+            </div>
+            <h3 class="fw-extrabold text-success mb-0">₹{{ total_revenue_recovered|floatformat:2 }}</h3>
+            <small class="text-muted">Recovered amount</small>
+        </div>
+    </div>
+
+    <!-- 5. Recovery Rate -->
+    <div class="col-xl-2.4 col-lg-4 col-md-6 col-12">
+        <div class="analytics-kpi-card border-start border-4 border-primary">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <small class="text-muted fw-semibold">RECOVERY RATE</small>
+                <div class="icon-box bg-info bg-opacity-10 text-info mb-0" style="width: 38px; height: 38px; font-size: 1.1rem;">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+            </div>
+            <h3 class="fw-extrabold text-primary mb-0">{{ recovery_rate }}%</h3>
+            <small class="text-muted">Recovery efficiency</small>
+        </div>
+    </div>
+
+    <!-- 6. Average Recovery Probability -->
+    <div class="col-xl-2.4 col-lg-4 col-md-6 col-12">
+        <div class="analytics-kpi-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <small class="text-muted fw-semibold">AVG PROBABILITY</small>
+                <div class="icon-box bg-primary bg-opacity-10 text-primary mb-0" style="width: 38px; height: 38px; font-size: 1.1rem;">
+                    <i class="bi bi-stars"></i>
+                </div>
+            </div>
+            <h3 class="fw-extrabold text-dark mb-0">{{ avg_recovery_probability }}%</h3>
+            <small class="text-muted">AI estimated score</small>
+        </div>
+    </div>
+
+    <!-- 7. Successful Recoveries Count -->
+    <div class="col-xl-2.4 col-lg-4 col-md-6 col-12">
+        <div class="analytics-kpi-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <small class="text-muted fw-semibold">SUCCESSFUL RECOVERIES</small>
+                <div class="icon-box bg-success bg-opacity-10 text-success mb-0" style="width: 38px; height: 38px; font-size: 1.1rem;">
+                    <i class="bi bi-check-circle-fill"></i>
+                </div>
+            </div>
+            <h3 class="fw-extrabold text-success mb-0">{{ successful_recoveries_count }}</h3>
+            <small class="text-muted">Transactions recovered</small>
+        </div>
+    </div>
+
+    <!-- 8. Failed Recoveries Count -->
+    <div class="col-xl-2.4 col-lg-4 col-md-6 col-12">
+        <div class="analytics-kpi-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <small class="text-muted fw-semibold">FAILED RECOVERIES</small>
+                <div class="icon-box bg-danger bg-opacity-10 text-danger mb-0" style="width: 38px; height: 38px; font-size: 1.1rem;">
+                    <i class="bi bi-x-circle-fill"></i>
+                </div>
+            </div>
+            <h3 class="fw-extrabold text-danger mb-0">{{ failed_recoveries_count }}</h3>
+            <small class="text-muted">Unsuccessful attempts</small>
+        </div>
+    </div>
+
+    <!-- 9. Number of Escalations -->
+    <div class="col-xl-2.4 col-lg-4 col-md-6 col-12">
+        <div class="analytics-kpi-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <small class="text-muted fw-semibold">ESCALATED PAYMENTS</small>
+                <div class="icon-box bg-warning bg-opacity-10 text-warning mb-0" style="width: 38px; height: 38px; font-size: 1.1rem;">
+                    <i class="bi bi-arrow-up-right-circle-fill"></i>
+                </div>
+            </div>
+            <h3 class="fw-extrabold text-warning mb-0">{{ escalations_count }}</h3>
+            <small class="text-muted">Manual review items</small>
+        </div>
+    </div>
+
+    <!-- 10. Average Retry Count -->
+    <div class="col-xl-2.4 col-lg-4 col-md-6 col-12">
+        <div class="analytics-kpi-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <small class="text-muted fw-semibold">AVG RETRY COUNT</small>
+                <div class="icon-box bg-secondary bg-opacity-10 text-secondary mb-0" style="width: 38px; height: 38px; font-size: 1.1rem;">
+                    <i class="bi bi-arrow-repeat"></i>
+                </div>
+            </div>
+            <h3 class="fw-extrabold text-dark mb-0">{{ avg_retry_count }}</h3>
+            <small class="text-muted">Retries per transaction</small>
+        </div>
+    </div>
+</div>
+
+<!-- 5 CHART VISUALIZATIONS GRID -->
+<div class="row g-4 mb-4">
+    <!-- Chart 1: Failed Payments by Failure Reason -->
+    <div class="col-lg-6">
+        <div class="chart-container-card h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+                <h5 class="fw-bold text-dark mb-0">
+                    <i class="bi bi-bar-chart-steps text-danger me-2"></i> Failed Payments by Failure Reason
+                </h5>
+                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2.5 py-1">Failure Breakdown</span>
+            </div>
+            <div style="position: relative; height: 280px;">
+                <canvas id="chartFailureReasons"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 2: Revenue Recovered by Recovery Action -->
+    <div class="col-lg-6">
+        <div class="chart-container-card h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+                <h5 class="fw-bold text-dark mb-0">
+                    <i class="bi bi-lightning-charge-fill text-success me-2"></i> Revenue Recovered by Recovery Action
+                </h5>
+                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2.5 py-1">Strategy Performance</span>
+            </div>
+            <div style="position: relative; height: 280px;">
+                <canvas id="chartRecoveryActions"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 3: Recovery Success Rate Breakdown -->
+    <div class="col-lg-4">
+        <div class="chart-container-card h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+                <h5 class="fw-bold text-dark mb-0">
+                    <i class="bi bi-pie-chart-fill text-primary me-2"></i> Recovery Status Breakdown
+                </h5>
+                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-2.5 py-1">Success Rate</span>
+            </div>
+            <div style="position: relative; height: 260px;">
+                <canvas id="chartRecoveryStatus"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 4: Revenue at Risk vs. Revenue Recovered -->
+    <div class="col-lg-4">
+        <div class="chart-container-card h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+                <h5 class="fw-bold text-dark mb-0">
+                    <i class="bi bi-shield-check text-warning me-2"></i> Revenue Risk vs Recovered
+                </h5>
+                <span class="badge bg-warning bg-opacity-10 text-dark border border-warning border-opacity-25 rounded-pill px-2.5 py-1">Financial Impact</span>
+            </div>
+            <div style="position: relative; height: 260px;">
+                <canvas id="chartRiskVsRecovered"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 5: Payment Status Distribution -->
+    <div class="col-lg-4">
+        <div class="chart-container-card h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+                <h5 class="fw-bold text-dark mb-0">
+                    <i class="bi bi-credit-card-2-front text-info me-2"></i> Payment Status Distribution
+                </h5>
+                <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill px-2.5 py-1">Gateway Volume</span>
+            </div>
+            <div style="position: relative; height: 260px;">
+                <canvas id="chartPaymentStatus"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js 4.4 CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Parse database chart data passed safely from Django context
+        const chartData = JSON.parse('{{ chart_json|escapejs }}');
+
+        // Common Chart Defaults
+        Chart.defaults.font.family = "'Inter', -apple-system, sans-serif";
+        Chart.defaults.color = "#64748b";
+
+        // -------------------------------------------------------------
+        // CHART 1: Failed Payments by Failure Reason (Horizontal Bar)
+        // -------------------------------------------------------------
+        const ctx1 = document.getElementById('chartFailureReasons').getContext('2d');
+        new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: chartData.chart1.labels,
+                datasets: [{
+                    label: 'Failed Transaction Count',
+                    data: chartData.chart1.counts,
+                    backgroundColor: 'rgba(239, 68, 68, 0.75)',
+                    borderColor: 'rgb(239, 68, 68)',
+                    borderWidth: 1.5,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            afterBody: function(context) {
+                                const index = context[0].dataIndex;
+                                const amt = chartData.chart1.amounts[index];
+                                return 'Total Amount: ₹' + amt.toLocaleString('en-IN', {minimumFractionDigits: 2});
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { color: '#f1f5f9' }, ticks: { precision: 0 } },
+                    y: { grid: { display: false } }
+                }
+            }
+        });
+
+        // -------------------------------------------------------------
+        // CHART 2: Revenue Recovered by Recovery Action (Vertical Bar)
+        // -------------------------------------------------------------
+        const ctx2 = document.getElementById('chartRecoveryActions').getContext('2d');
+        new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: chartData.chart2.labels,
+                datasets: [{
+                    label: 'Recovered Amount (₹)',
+                    data: chartData.chart2.recovered,
+                    backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                    borderColor: 'rgb(16, 185, 129)',
+                    borderWidth: 1.5,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'Recovered: ₹' + context.parsed.y.toLocaleString('en-IN', {minimumFractionDigits: 2});
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        grid: { color: '#f1f5f9' },
+                        ticks: {
+                            callback: function(value) { return '₹' + value; }
+                        }
+                    },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // -------------------------------------------------------------
+        // CHART 3: Recovery Status Breakdown (Doughnut Chart)
+        // -------------------------------------------------------------
+        const ctx3 = document.getElementById('chartRecoveryStatus').getContext('2d');
+        new Chart(ctx3, {
+            type: 'doughnut',
+            data: {
+                labels: chartData.chart3.labels,
+                datasets: [{
+                    data: chartData.chart3.counts,
+                    backgroundColor: [
+                        '#10b981', // Recovered (Green)
+                        '#ef4444', // Failed (Red)
+                        '#f59e0b', // Escalated (Orange)
+                        '#6366f1'  // At Risk (Indigo)
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } }
+                },
+                cutout: '65%'
+            }
+        });
+
+        // -------------------------------------------------------------
+        // CHART 4: Revenue at Risk vs. Revenue Recovered (Bar Comparison)
+        // -------------------------------------------------------------
+        const ctx4 = document.getElementById('chartRiskVsRecovered').getContext('2d');
+        new Chart(ctx4, {
+            type: 'bar',
+            data: {
+                labels: chartData.chart4.labels,
+                datasets: [{
+                    label: 'Financial Value (₹)',
+                    data: chartData.chart4.values,
+                    backgroundColor: [
+                        'rgba(239, 68, 68, 0.8)',  // Failed (Red)
+                        'rgba(245, 158, 11, 0.8)', // At Risk (Amber)
+                        'rgba(16, 185, 129, 0.8)'  // Recovered (Green)
+                    ],
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return '₹' + context.parsed.y.toLocaleString('en-IN', {minimumFractionDigits: 2});
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        grid: { color: '#f1f5f9' },
+                        ticks: { callback: function(val) { return '₹' + val; } }
+                    },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // -------------------------------------------------------------
+        // CHART 5: Payment Status Distribution (Pie Chart)
+        // -------------------------------------------------------------
+        const ctx5 = document.getElementById('chartPaymentStatus').getContext('2d');
+        new Chart(ctx5, {
+            type: 'pie',
+            data: {
+                labels: chartData.chart5.labels,
+                datasets: [{
+                    data: chartData.chart5.counts,
+                    backgroundColor: [
+                        '#10b981', // Success (Green)
+                        '#ef4444', // Failed (Red)
+                        '#3b82f6'  // Pending (Blue)
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
